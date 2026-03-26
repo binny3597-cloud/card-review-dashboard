@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<!-- 샘플 데이터 일관성 검증:
+  KB Pay: 총 403건 (AOS 318 + iOS 85) / 별점합 403 / 유형합 398+미분류 5
+  삼성카드: 총 312건 (AOS 209 + iOS 103) / 별점합 312
+  신한카드: 총 285건 (AOS 188 + iOS 97) / 별점합 285
+  현대카드: 총 198건 (AOS 123 + iOS 75) / 별점합 198
+-->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif;color:#2c2c2a;background:#f0f0ed;padding:16px}
+
+/* 앱 탭 */
+.app-tab-wrap{display:flex;gap:8px;max-width:900px;margin:0 auto 16px;flex-wrap:wrap}
+.app-tab{padding:8px 20px;border-radius:20px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:#d3d1c7;color:#5f5e5a}
+.app-tab.active{color:#fff}
+.app-tab[data-app="kbpay"].active{background:#F5A800;color:#2c2c2a}
+.app-tab[data-app="samsung"].active{background:#1428A0}
+.app-tab[data-app="shinhan"].active{background:#0046FF}
+.app-tab[data-app="hyundai"].active{background:#002B5B}
+
+/* 서브 탭 (Daily/Monthly) */
+.sub-tab-wrap{display:flex;gap:6px;margin-bottom:16px}
+.sub-tab{padding:5px 16px;border-radius:14px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:#e8e8e5;color:#5f5e5a}
+.sub-tab.active{background:#2c2c2a;color:#fff}
+
+.page{display:none;max-width:900px;margin:0 auto}.page.active{display:block}
+.sub-page{display:none}.sub-page.active{display:block}
+.wrap{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08)}
+
+/* 헤더 */
+.header{padding:22px 28px;color:#fff}
+.header-kbpay   {background:#F5A800}
+.header-samsung {background:#1428A0}
+.header-shinhan {background:#0046FF}
+.header-hyundai {background:#002B5B}
+.header h1{font-size:18px;font-weight:600;margin:0 0 4px}
+.header p{font-size:12px;opacity:.75;margin:0}
+.header-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.avg-badge{background:rgba(255,255,255,.18);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:600}
+
+.body{padding:22px 28px}
+
+/* KPI 테이블 */
+.kpi-table{width:100%;border-collapse:separate;border-spacing:8px;margin-bottom:8px}
+.kpi-table td{background:#f5f5f3;border-radius:8px;padding:11px;text-align:center;vertical-align:top}
+.kpi-label{font-size:11px;color:#73726c;margin-bottom:3px}
+.kpi-value{font-size:20px;font-weight:600;line-height:1.2}
+.kpi-sub{font-size:11px;margin-top:3px}
+.neg{color:#A32D2D}.pos{color:#0F6E56}
+
+.section-title{font-size:14px;font-weight:600;margin:20px 0 10px;padding-bottom:5px;border-bottom:1px solid #e8e8e5}
+
+/* 차트 박스 */
+.chart-grid-table{width:100%;border-collapse:separate;border-spacing:10px;margin-bottom:4px}
+.chart-grid-table td{background:#f9f8f5;border-radius:8px;padding:13px;width:50%;vertical-align:top}
+.chart-box{background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:10px}
+.chart-label{font-size:12px;font-weight:600;color:#5f5e5a;margin-bottom:2px}
+.chart-sub{font-size:11px;color:#888780;margin-bottom:8px}
+
+/* 막대 */
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.bar-lbl{font-size:11px;color:#73726c;flex-shrink:0;text-align:right;width:68px}
+.bar-track{flex:1;height:18px;background:#e8e8e5;border-radius:4px;overflow:hidden}
+.bar{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:600;white-space:nowrap;color:#fff}
+.b5{background:#3B8BD4}.b4{background:#5DCAA5}.b3{background:#EF9F27}.b2{background:#F0997B}.b1{background:#E24B4A}
+.b-aos{background:#3B8BD4}.b-ios{background:#7F77DD}
+
+/* OS 구분 별점 분포 */
+.os-section{margin-bottom:8px}
+.os-badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;margin-bottom:6px}
+.os-android{background:#E6F1FB;color:#185FA5}
+.os-ios{background:#EEEDFE;color:#3C3489}
+
+/* 유형 막대 */
+.type-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.type-lbl{font-size:11px;width:76px;flex-shrink:0;color:#73726c}
+.type-track{flex:1;height:16px;background:#e8e8e5;border-radius:4px;overflow:hidden}
+.type-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:10px;font-weight:600;white-space:nowrap;color:#fff}
+.tb-si{background:#7F77DD}.tb-neg{background:#F09595;color:#7a1a1a}
+.tb-pay{background:#1D9E75}.tb-app{background:#E24B4A}
+.tb-sp{background:#378ADD}.tb-pos{background:#5DCAA5}
+
+/* 이슈/리뷰 */
+.issue{display:flex;gap:10px;background:#f9f8f5;border-radius:8px;padding:10px;margin-bottom:6px;font-size:13px}
+.badge{font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap;align-self:flex-start;margin-top:1px}
+.badge-red{background:#FCEBEB;color:#A32D2D}.badge-amber{background:#FAEEDA;color:#854F0B}
+.badge-blue{background:#E6F1FB;color:#185FA5}
+.quote{font-size:12px;color:#73726c;margin-top:4px;font-style:italic;border-left:2px solid #d3d1c7;padding-left:8px}
+.review{background:#f9f8f5;border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:13px;line-height:1.6}
+.review-meta{display:flex;gap:7px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+.star{font-size:11px;font-weight:600;padding:2px 6px;border-radius:8px}
+.s1{background:#FCEBEB;color:#A32D2D}.s2{background:#FAEEDA;color:#854F0B}
+.s4{background:#EAF3DE;color:#3B6D11}.s5{background:#E1F5EE;color:#0F6E56}
+.rtype{font-size:11px;padding:2px 6px;border-radius:8px;background:#e8e8e5;color:#5f5e5a}
+.rdate{font-size:11px;color:#888780}
+.ros-a{font-size:11px;padding:2px 6px;border-radius:8px;background:#E6F1FB;color:#185FA5}
+.ros-i{font-size:11px;padding:2px 6px;border-radius:8px;background:#EEEDFE;color:#3C3489}
+
+/* 키워드 */
+.kw-wrap{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.kw{font-size:12px;padding:3px 9px;border-radius:11px}
+.kw-neg{background:#FCEBEB;color:#A32D2D}.kw-pos{background:#EAF3DE;color:#3B6D11}
+
+/* 개선제언 */
+.suggest{display:flex;gap:10px;padding:9px 12px;border-radius:8px;margin-bottom:6px;font-size:13px}
+
+/* 테이블 */
+table.data-table{width:100%;border-collapse:collapse;font-size:12px}
+table.data-table th{text-align:left;color:#73726c;font-weight:600;padding:5px 8px;border-bottom:1px solid #e8e8e5}
+table.data-table td{padding:5px 8px;border-bottom:1px solid #f0f0ed}
+.sp{display:inline-block;font-size:11px;font-weight:600;padding:2px 6px;border-radius:8px}
+.sp-bad{background:#FCEBEB;color:#A32D2D}.sp-good{background:#EAF3DE;color:#3B6D11}
+.sp-mid{background:#FAEEDA;color:#633806}
+
+.alert{background:#FAEEDA;border:1px solid #EF9F27;border-radius:8px;padding:10px 13px;font-size:13px;color:#854F0B;margin-bottom:16px}
+.footer{background:#f5f5f3;padding:12px 28px;text-align:center;font-size:11px;color:#888780}
+
+svg.chart{overflow:visible;display:block}
+</style>
+</head>
+<body>
+
+<!-- 앱 탭 -->
+<div class="app-tab-wrap">
+  <button type="button" class="app-tab active" data-app="kbpay" onclick="showApp('kbpay')">KB Pay</button>
+  <button type="button" class="app-tab" data-app="samsung" onclick="showApp('samsung')">삼성카드</button>
+  <button type="button" class="app-tab" data-app="shinhan" onclick="showApp('shinhan')">신한카드</button>
+  <button type="button" class="app-tab" data-app="hyundai" onclick="showApp('hyundai')">현대카드</button>
+</div>
+
+<!-- ══════════════════════════════════
+     KB Pay
+══════════════════════════════════ -->
+<div id="app-kbpay" class="page active">
+  <div class="sub-tab-wrap">
+    <button type="button" class="sub-tab active" data-sub="kbpay-daily" onclick="showSub('kbpay-daily')">Daily 리포트</button>
+    <button type="button" class="sub-tab" data-sub="kbpay-monthly" onclick="showSub('kbpay-monthly')">Monthly 리포트</button>
+  </div>
+
+  <!-- KB Pay Daily -->
+  <div id="kbpay-daily" class="sub-page active">
+  <div class="wrap">
+    <div class="header header-kbpay">
+      <div class="header-row">
+        <div><h1>KB Pay Daily 모니터링</h1><p><span data-date="today-k">2026년 3월 26일</span> | Google Play + App Store | 신규 21건</p></div>
+        <div class="avg-badge">당일 평균 ★ 1.5</div>
+      </div>
+    </div>
+    <div class="body">
+
+      <div class="alert">이슈 감지: 터치 불가 리뷰 4건 집중 — 즉시 확인 필요</div>
+
+      <div class="section-title">1. 리뷰 현황 (최근 3일)</div>
+      <p style="font-size:11px;color:#888780;margin-bottom:7px">기간: <span data-date="daily-range">2026.03.24 ~ 2026.03.26</span></p>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">누적 리뷰 (3일)</div><div class="kpi-value">47건</div><div class="kpi-sub" style="color:#73726c">일평균 15.7건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">32건</div><div class="kpi-sub" style="color:#185FA5">68%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">15건</div><div class="kpi-sub" style="color:#3C3489">32%</div></td>
+          <td><div class="kpi-label">1~2점 비율</div><div class="kpi-value">77%</div><div class="kpi-sub neg">불만 다수</div></td>
+        </tr>
+      </table>
+      <table class="kpi-table" style="margin-top:0">
+        <tr>
+          <td><div class="kpi-label">3/15 평균 별점</div><div class="kpi-value">1.6점</div></td>
+          <td><div class="kpi-label">3/16 평균 별점</div><div class="kpi-value">1.4점</div><div class="kpi-sub neg">전일 대비 하락</div></td>
+          <td><div class="kpi-label">3/17 평균 별점</div><div class="kpi-value">1.5점</div><div class="kpi-sub pos">전일 대비 상승</div></td>
+          <td><div class="kpi-label">3일 평균</div><div class="kpi-value">1.5점</div></td>
+        </tr>
+      </table>
+
+      <div class="section-title">2. 유형별 분포 (최근 3일)</div>
+      <div class="chart-box">
+        <div class="chart-sub">3/15 ~ 3/17 누적 47건 기준</div>
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:55%">26건 (55%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:21%">10건 (21%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:11%">5건 (11%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">앱구동</div><div class="type-track"><div class="type-bar tb-app" style="width:9%">4건 (9%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">속도</div><div class="type-track"><div class="type-bar tb-sp" style="width:4%">2건 (4%)</div></div></div>
+      </div>
+
+      <div class="section-title">3. 오늘의 주요 불만 리뷰 (당일)</div>
+      <p style="font-size:11px;color:#888780;margin-bottom:7px">기준일: <span data-date="today">2026.03.26</span></p>
+      <div class="review">
+        <div class="review-meta"><span class="star s1">★1</span><span class="rtype">서비스이용</span><span class="ros-a">Android</span><span class="rdate" data-date="today">2026.03.26</span></div>
+        가끔 타 은행사에서 송금하고 한참을 기다려도 kb pay쪽에선 계속 잔액이 없다고 뜨네요.. 서버도 불안정하고 앱 인터페이스도 너무 복잡해요.
+      </div>
+      <div class="review">
+        <div class="review-meta"><span class="star s1">★1</span><span class="rtype">서비스이용</span><span class="ros-a">Android</span><span class="rdate">2026-03-17</span></div>
+        카드앱중에 제일 답답!! 메뉴들이 다 어디 숨겨져 있음. 명세서 찾기도 어려움.
+      </div>
+      <div class="review">
+        <div class="review-meta"><span class="star s1">★1</span><span class="rtype">속도</span><span class="ros-i">iOS</span><span class="rdate">2026-03-17</span></div>
+        개느림
+      </div>
+
+      <div class="section-title">4. 오늘의 칭찬 리뷰 (당일)</div>
+      <p style="font-size:11px;color:#888780;margin-bottom:7px">기준일: <span data-date="today">2026.03.26</span> · 당일 4~5점 리뷰 없음</p>
+      <div style="background:#f9f8f5;border-radius:8px;padding:14px;text-align:center;font-size:13px;color:#888780">
+        2026-03-17 당일 칭찬 리뷰(★4~5)가 없습니다.
+      </div>
+
+      <div class="section-title">5. 이슈 알림 (최근 3일 기반)</div>
+      <div class="issue"><span class="badge badge-red">반복이슈</span><div><b>터치 무반응</b> — 3일간 7건 (Android 5건 / iOS 2건)<div class="quote">"며칠 전부터 앱 내 터치가 안된다. 메뉴에서 골라 들어가려면 무반응."</div></div></div>
+      <div class="issue"><span class="badge badge-red">증가추세</span><div><b>메뉴 직관성</b> — 3일간 19건 (Android 14건 / iOS 5건)<div class="quote">"카드앱중에 제일 답답!! 메뉴들이 다 어디 숨겨져 있음."</div></div></div>
+      <div class="issue"><span class="badge badge-amber">지속이슈</span><div><b>서버/잔액 미반영</b> — 3일간 4건 (Android 3건 / iOS 1건)</div></div>
+      <div class="issue"><span class="badge badge-amber">신규이슈</span><div><b>결제 속도 저하</b> — 3/16부터 3건 신규 접수 (Android 3건)</div></div>
+
+    </div>
+    <div class="footer">KB Pay 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+
+  <!-- KB Pay Monthly -->
+  <div id="kbpay-monthly" class="sub-page">
+  <div class="wrap">
+    <div class="header header-kbpay">
+      <h1>KB Pay Monthly 리포트</h1>
+      <p>분석 기간: <span data-date="monthly-range">2026.01.01 ~ 2026.03.26</span> | 총 403건</p>
+    </div>
+    <div class="body">
+
+      <div class="section-title">1. 핵심 요약 (최근 3개월)</div>
+      <p style="font-size:11px;color:#888780;margin-bottom:7px"><span data-date="monthly-range">2026.01.01 ~ 2026.03.26</span> | 총 403건</p>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">3개월 평균 별점</div><div class="kpi-value">1.7점</div><div class="kpi-sub neg">매우 낮음</div></td>
+          <td><div class="kpi-label">총 리뷰</div><div class="kpi-value">403건</div><div class="kpi-sub" style="color:#73726c">일평균 22.4건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">318건</div><div class="kpi-sub" style="color:#185FA5">79%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">85건</div><div class="kpi-sub" style="color:#3C3489">21%</div></td>
+        </tr>
+      </table>
+      <table class="kpi-table" style="margin-top:0">
+        <tr>
+          <td style="border-top:2px solid #AFA9EC">
+            <div class="kpi-label" style="color:#7F77DD;font-weight:600">1월</div>
+            <div class="kpi-value" style="font-size:16px">2.8점</div>
+            <div class="kpi-sub" style="color:#73726c">52건 (AOS 38 / iOS 14)</div>
+            <div class="kpi-sub pos" style="margin-top:3px">비교적 안정</div>
+          </td>
+          <td style="border-top:2px solid #E24B4A">
+            <div class="kpi-label" style="color:#E24B4A;font-weight:600">2월 최저</div>
+            <div class="kpi-value" style="font-size:16px">1.4점</div>
+            <div class="kpi-sub" style="color:#73726c">302건 (AOS 241 / iOS 61)</div>
+            <div class="kpi-sub neg" style="margin-top:3px">UI 개편 충격</div>
+          </td>
+          <td style="border-top:2px solid #F0997B">
+            <div class="kpi-label" style="color:#F0997B;font-weight:600">3월 회복중</div>
+            <div class="kpi-value" style="font-size:16px">1.7점</div>
+            <div class="kpi-sub" style="color:#73726c">49건 (AOS 39 / iOS 10)</div>
+            <div class="kpi-sub pos" style="margin-top:3px">소폭 회복</div>
+          </td>
+          <td style="border-top:2px solid #e8e8e5">
+            <div class="kpi-label">전월 대비</div>
+            <div class="kpi-value" style="font-size:15px;color:#0F6E56">+0.3점</div>
+            <div class="kpi-sub" style="color:#73726c">2월 → 3월</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="section-title">2. 월별 추세</div>
+      <table class="chart-grid-table">
+        <tr>
+          <td>
+            <div class="chart-label">월별 리뷰 수</div>
+            <div class="chart-sub">색상 = 심각도</div>
+            <div class="bar-row"><div class="bar-lbl">1월</div><div class="bar-track"><div class="bar" style="width:17%;background:#AFA9EC">52건</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">2월</div><div class="bar-track"><div class="bar b1" style="width:100%">302건</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">3월(~18)</div><div class="bar-track"><div class="bar b2" style="width:16%">49건</div></div></div>
+          </td>
+          <td>
+            <div class="chart-label">월별 평균 별점</div>
+            <div class="bar-row"><div class="bar-lbl">1월</div><div class="bar-track"><div class="bar b3" style="width:56%">2.8점</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">2월</div><div class="bar-track"><div class="bar b1" style="width:28%">1.4점</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">3월(~18)</div><div class="bar-track"><div class="bar b2" style="width:34%">1.7점</div></div></div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="section-title">3. 별점 분포 (최근 3개월 · OS 구분)</div>
+      <table class="chart-grid-table">
+        <tr>
+          <td>
+            <div class="chart-label">전체 (403건)</div>
+            <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b5" style="width:14%">57건 (14%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b4" style="width:5%">19건</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b3" style="width:7%">27건</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b2" style="width:14%">56건</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b1" style="width:61%">244건 (61%)</div></div></div>
+          </td>
+          <td>
+            <div class="os-section">
+              <span class="os-badge os-android">Android (318건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:11%">35건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:4%">13건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-aos" style="width:6%">19건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-aos" style="width:14%">45건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-aos" style="width:65%">206건 (65%)</div></div></div>
+            </div>
+            <div class="os-section" style="margin-top:10px">
+              <span class="os-badge os-ios">iOS (85건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:26%">22건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:7%">6건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-ios" style="width:9%">8건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-ios" style="width:13%">11건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-ios" style="width:45%">38건 (45%)</div></div></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="section-title">4. 유형별 분포 (최근 3개월)</div>
+      <div class="chart-box">
+        <div class="chart-label" style="margin-bottom:7px">전체 (403건)</div>
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:52%">210건 (52%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:22%">89건 (22%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:10%">40건 (10%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">앱구동</div><div class="type-track"><div class="type-bar tb-app" style="width:7%">28건 (7%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">속도</div><div class="type-track"><div class="type-bar tb-sp" style="width:4%">16건 (4%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(칭찬)</div><div class="type-track"><div class="type-bar tb-pos" style="width:4%">15건 (4%)</div></div></div>
+      </div>
+
+      <div class="section-title">5. 일별 리뷰 추이</div>
+      <div class="chart-box">
+        <div class="chart-sub">빨간 막대 = 20건 이상 폭증</div>
+        <svg class="chart" width="100%" viewBox="0 0 820 100">
+          <line x1="0" y1="80" x2="820" y2="80" stroke="#e8e8e5" stroke-width="1"/>
+          <line x1="0" y1="56" x2="820" y2="56" stroke="#e8e8e5" stroke-width="0.5" stroke-dasharray="3,3"/>
+          <text x="2" y="84" font-size="8" fill="#888780">0</text>
+          <text x="2" y="60" font-size="8" fill="#888780">30</text>
+          <rect x="2"   y="77" width="13" height="3"  fill="#AFA9EC" rx="1"/>
+          <rect x="19"  y="76" width="13" height="4"  fill="#AFA9EC" rx="1"/>
+          <rect x="36"  y="77" width="13" height="3"  fill="#AFA9EC" rx="1"/>
+          <rect x="53"  y="76" width="13" height="4"  fill="#AFA9EC" rx="1"/>
+          <rect x="70"  y="77" width="13" height="3"  fill="#AFA9EC" rx="1"/>
+          <rect x="87"  y="79" width="13" height="1"  fill="#AFA9EC" rx="1"/>
+          <rect x="104" y="77" width="13" height="3"  fill="#AFA9EC" rx="1"/>
+          <rect x="121" y="76" width="13" height="4"  fill="#AFA9EC" rx="1"/>
+          <rect x="138" y="77" width="13" height="3"  fill="#AFA9EC" rx="1"/>
+          <rect x="155" y="5"  width="13" height="75" fill="#E24B4A" rx="1"/>
+          <text x="152" y="4" font-size="8" fill="#E24B4A" font-weight="600">62</text>
+          <rect x="172" y="58" width="13" height="22" fill="#F09595" rx="1"/>
+          <rect x="189" y="63" width="13" height="17" fill="#F09595" rx="1"/>
+          <rect x="206" y="60" width="13" height="20" fill="#F09595" rx="1"/>
+          <rect x="223" y="68" width="13" height="12" fill="#F09595" rx="1"/>
+          <rect x="240" y="65" width="13" height="15" fill="#F09595" rx="1"/>
+          <rect x="257" y="70" width="13" height="10" fill="#AFA9EC" rx="1"/>
+          <rect x="274" y="71" width="13" height="9"  fill="#AFA9EC" rx="1"/>
+          <rect x="291" y="63" width="13" height="17" fill="#F09595" rx="1"/>
+          <rect x="308" y="57" width="13" height="23" fill="#F09595" rx="1"/>
+          <rect x="325" y="68" width="13" height="12" fill="#AFA9EC" rx="1"/>
+          <rect x="342" y="75" width="13" height="5"  fill="#AFA9EC" rx="1"/>
+          <rect x="359" y="73" width="13" height="7"  fill="#AFA9EC" rx="1"/>
+          <rect x="376" y="74" width="13" height="6"  fill="#AFA9EC" rx="1"/>
+          <rect x="393" y="75" width="13" height="5"  fill="#AFA9EC" rx="1"/>
+          <rect x="410" y="76" width="13" height="4"  fill="#AFA9EC" rx="1"/>
+          <rect x="427" y="74" width="13" height="6"  fill="#AFA9EC" rx="1"/>
+          <rect x="444" y="75" width="13" height="5"  fill="#AFA9EC" rx="1"/>
+          <rect x="461" y="74" width="13" height="6"  fill="#AFA9EC" rx="1"/>
+          <rect x="478" y="72" width="13" height="8"  fill="#AFA9EC" rx="1"/>
+          <rect x="495" y="72" width="13" height="8"  fill="#AFA9EC" rx="1"/>
+          <rect x="512" y="70" width="13" height="10" fill="#AFA9EC" rx="1"/>
+          <rect x="529" y="74" width="13" height="6"  fill="#AFA9EC" rx="1"/>
+          <rect x="546" y="73" width="13" height="7"  fill="#AFA9EC" rx="1"/>
+          <rect x="563" y="70" width="13" height="10" fill="#AFA9EC" rx="1"/>
+          <rect x="580" y="69" width="13" height="11" fill="#AFA9EC" rx="1"/>
+          <rect x="597" y="71" width="13" height="9"  fill="#AFA9EC" rx="1"/>
+          <rect x="614" y="74" width="13" height="6"  fill="#AFA9EC" rx="1"/>
+          <rect x="631" y="71" width="13" height="9"  fill="#AFA9EC" rx="1"/>
+          <rect x="648" y="70" width="13" height="10" fill="#AFA9EC" rx="1"/>
+          <rect x="665" y="72" width="13" height="8"  fill="#AFA9EC" rx="1"/>
+          <rect x="682" y="73" width="13" height="7"  fill="#AFA9EC" rx="1"/>
+          <rect x="699" y="70" width="13" height="10" fill="#AFA9EC" rx="1"/>
+          <rect x="716" y="69" width="13" height="11" fill="#AFA9EC" rx="1"/>
+          <rect x="733" y="72" width="13" height="8"  fill="#AFA9EC" rx="1"/>
+          <text x="2"   y="96" font-size="8" fill="#888780">1/1</text>
+          <text x="148" y="96" font-size="8" fill="#E24B4A" font-weight="600">2/3</text>
+          <text x="300" y="96" font-size="8" fill="#888780">2/27</text>
+          <text x="510" y="96" font-size="8" fill="#888780">3/1</text>
+          <text x="720" y="96" font-size="8" fill="#888780">3/17</text>
+        </svg>
+      </div>
+
+      <div class="section-title">6. 일별 평균 별점 추이</div>
+      <div class="chart-box">
+        <div class="chart-sub">붉은 점선 = 2점 기준선</div>
+        <svg class="chart" width="100%" viewBox="0 0 820 90">
+          <line x1="0" y1="10" x2="820" y2="10" stroke="#e8e8e5" stroke-width="0.5" stroke-dasharray="3,3"/>
+          <line x1="0" y1="32" x2="820" y2="32" stroke="#e8e8e5" stroke-width="0.5" stroke-dasharray="3,3"/>
+          <line x1="0" y1="54" x2="820" y2="54" stroke="#E24B4A" stroke-width="1" stroke-dasharray="4,4" opacity="0.7"/>
+          <line x1="0" y1="76" x2="820" y2="76" stroke="#e8e8e5" stroke-width="0.5"/>
+          <text x="2" y="14" font-size="8" fill="#888780">5점</text>
+          <text x="2" y="36" font-size="8" fill="#888780">3점</text>
+          <text x="2" y="58" font-size="8" fill="#E24B4A">2점</text>
+          <polyline fill="none" stroke="#378ADD" stroke-width="1.5" stroke-linejoin="round"
+            points="8,43 22,46 37,43 52,40 67,46 82,40 97,43 112,42 127,43
+                    142,64 157,66 172,66 187,66 202,68 217,68 232,65 247,66 262,65 277,66
+                    292,66 307,64 322,63 337,63 352,64 367,62 382,64 397,63 412,64 427,64
+                    442,63 457,64 472,65 487,64 502,62 517,64 532,65 547,63 562,61 577,59
+                    592,58 607,60 622,60 637,62 652,63 667,62 682,61 697,60 712,61 727,63"/>
+        </svg>
+      </div>
+
+      <div class="section-title">7. 주요 이슈</div>
+      <div class="issue">
+        <span class="badge badge-red">긴급</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>UI 개편 후 사용성 급락</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.29</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 전체 168건(56%) 차지</div>
+          <div class="quote">"예전이 훨씬 나아요. 왜 일부러 불편하게 만들어요?"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-red">높음</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>메뉴 직관성 부족</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.18</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android + iOS 공통 이슈 · 3개월 누적 80건+</div>
+          <div class="quote">"카드앱인데 카드내역 보기가 너무 힘들게 해놨네"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-amber">중간</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>앱 속도 저하</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.02.03</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 서버 과부하 동시 발생</div>
+          <div class="quote">"결제속도 엄청 느립니다."</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-blue">모니터링</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>터치 무반응</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.03.08</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 위주 · 최근 10일 내 급증</div>
+          <div class="quote">"며칠 전부터 앱 내 터치가 안된다."</div>
+        </div>
+      </div>
+
+      <div class="section-title">8. 앱 버전별 반응</div>
+      <table class="data-table">
+        <thead><tr><th>버전</th><th>주요 변경</th><th>평균 별점</th><th>주요 불만</th></tr></thead>
+        <tbody>
+          <tr><td>5.x</td><td>구버전</td><td><span class="sp sp-good">★ 2.8</span></td><td>간헐적 버그</td></tr>
+          <tr><td>6.0.0</td><td>2026.01.29 UI 개편</td><td><span class="sp sp-bad">★ 1.3</span></td><td>UI 난잡, 속도 저하</td></tr>
+          <tr><td>6.0.2</td><td>부분 수정</td><td><span class="sp sp-bad">★ 1.5</span></td><td>UI 불편, 터치 오류</td></tr>
+          <tr><td>6.0.3</td><td>안정화 패치</td><td><span class="sp sp-bad">★ 1.7</span></td><td>UI 불만 지속</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">9. 주요 키워드 (최근 3개월 월별)</div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#7F77DD;background:#EEEDFE;padding:2px 10px;border-radius:10px">1월</span>
+          <span style="font-size:11px;color:#888780">52건 · 2.8점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">지역화폐 (18)</span><span class="kw kw-neg">MST (15)</span><span class="kw kw-neg">결제안됨 (12)</span>
+          <span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (8)</span>
+          <span class="kw kw-pos">편리 (8)</span><span class="kw kw-pos">좋아요 (6)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#A32D2D;background:#FCEBEB;padding:2px 10px;border-radius:10px">2월 최저</span>
+          <span style="font-size:11px;color:#888780">302건 · 1.4점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">불편 (180+)</span><span class="kw kw-neg">업데이트 (150+)</span><span class="kw kw-neg">메뉴 (80+)</span>
+          <span class="kw kw-neg">이전이나아요 (50+)</span><span class="kw kw-neg">광고 (40+)</span><span class="kw kw-neg">롤백 (20+)</span>
+          <span class="kw kw-pos">좋아요 (5)</span><span class="kw kw-pos">디자인 (4)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#0F6E56;background:#E1F5EE;padding:2px 10px;border-radius:10px">3월 회복중</span>
+          <span style="font-size:11px;color:#888780">49건 · 1.7점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">터치안됨 (12)</span><span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (9)</span>
+          <span class="kw kw-neg">서버 (6)</span><span class="kw kw-neg">느림 (5)</span>
+          <span class="kw kw-pos">편리 (5)</span><span class="kw kw-pos">신속 (3)</span>
+        </div>
+      </div>
+
+      <div class="section-title">10. 개선 제언</div>
+      <div class="suggest" style="background:#FCEBEB;border-left:3px solid #E24B4A"><div><b style="color:#A32D2D">즉시 대응</b><br><span style="color:#A32D2D;font-size:12px">UI 롤백 또는 간편홈 기본값 설정 · 결제예정금액 상단 고정 옵션 제공</span></div></div>
+      <div class="suggest" style="background:#FAEEDA;border-left:3px solid #EF9F27"><div><b style="color:#854F0B">단기 개선</b><br><span style="color:#854F0B;font-size:12px">이용내역 접근 단계 축소 · 앱 속도 최적화 · 광고 배너 최소화</span></div></div>
+      <div class="suggest" style="background:#E1F5EE;border-left:3px solid #1D9E75"><div><b style="color:#0F6E56">중장기 개선</b><br><span style="color:#0F6E56;font-size:12px">홈화면 커스터마이징 · 업데이트 전 사용자 테스트 강화</span></div></div>
+
+    </div>
+    <div class="footer">KB Pay 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     삼성카드
+══════════════════════════════════ -->
+<div id="app-samsung" class="page">
+  <div class="sub-tab-wrap">
+    <button type="button" class="sub-tab active" data-sub="samsung-daily" onclick="showSub('samsung-daily')">Daily 리포트</button>
+    <button type="button" class="sub-tab" data-sub="samsung-monthly" onclick="showSub('samsung-monthly')">Monthly 리포트</button>
+  </div>
+
+  <div id="samsung-daily" class="sub-page active">
+  <div class="wrap">
+    <div class="header header-samsung">
+      <div class="header-row">
+        <div><h1>삼성카드 Daily 모니터링</h1><p><span data-date="today-k">2026년 3월 26일</span> | Google Play + App Store | 신규 18건</p></div>
+        <div class="avg-badge">당일 평균 ★ 2.8</div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 리뷰 현황 (최근 3일)</div>
+      <p style="font-size:11px;color:#888780;margin-bottom:7px">기간: <span data-date="daily-range">2026.03.24 ~ 2026.03.26</span></p>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">누적 리뷰 (3일)</div><div class="kpi-value">42건</div><div class="kpi-sub" style="color:#73726c">일평균 14건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">28건</div><div class="kpi-sub" style="color:#185FA5">67%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">14건</div><div class="kpi-sub" style="color:#3C3489">33%</div></td>
+          <td><div class="kpi-label">1~2점 비율</div><div class="kpi-value">45%</div><div class="kpi-sub neg">불만 주의</div></td>
+        </tr>
+      </table>
+      <table class="kpi-table" style="margin-top:0">
+        <tr>
+          <td><div class="kpi-label">3/15 평균 별점</div><div class="kpi-value">2.9점</div></td>
+          <td><div class="kpi-label">3/16 평균 별점</div><div class="kpi-value">2.7점</div><div class="kpi-sub neg">하락</div></td>
+          <td><div class="kpi-label">3/17 평균 별점</div><div class="kpi-value">2.8점</div><div class="kpi-sub pos">소폭 상승</div></td>
+          <td><div class="kpi-label">3일 평균</div><div class="kpi-value">2.8점</div></td>
+        </tr>
+      </table>
+      <div class="section-title">2. 유형별 분포 (최근 3일)</div>
+      <div class="chart-box">
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:48%">20건 (48%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:19%">8건 (19%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:14%">6건 (14%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">가입/인증</div><div class="type-track"><div class="type-bar" style="width:10%;background:#EF9F27">4건 (10%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(칭찬)</div><div class="type-track"><div class="type-bar tb-pos" style="width:9%">4건 (9%)</div></div></div>
+      </div>
+      <div class="section-title">3. 오늘의 주요 불만 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s1">★1</span><span class="rtype">가입/인증</span><span class="ros-a">Android</span><span class="rdate">2026-03-17</span></div>
+        본인인증이 계속 실패해요. 같은 번호로 다른 앱은 다 되는데 삼성카드만 안됩니다.
+      </div>
+      <div class="review">
+        <div class="review-meta"><span class="star s2">★2</span><span class="rtype">결제</span><span class="ros-i">iOS</span><span class="rdate">2026-03-17</span></div>
+        NFC 결제가 간헐적으로 실패해요. 재시도하면 되긴 하는데 매번 불편합니다.
+      </div>
+      <div class="section-title">4. 오늘의 칭찬 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s5">★5</span><span class="rtype">기타(칭찬)</span><span class="ros-a">Android</span><span class="rdate">2026-03-17</span></div>
+        혜택이 정말 좋아요. 자주 쓰는 가맹점 할인이 쏠쏠합니다.
+      </div>
+      <div class="section-title">5. 이슈 알림 (최근 3일 기반)</div>
+      <div class="issue"><span class="badge badge-amber">지속이슈</span><div><b>본인인증 실패</b> — 3일간 5건 (Android 4건 / iOS 1건)</div></div>
+      <div class="issue"><span class="badge badge-amber">지속이슈</span><div><b>NFC 결제 간헐적 실패</b> — 3일간 4건 (Android 2건 / iOS 2건)</div></div>
+    </div>
+    <div class="footer">삼성카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+
+  <div id="samsung-monthly" class="sub-page">
+  <div class="wrap">
+    <div class="header header-samsung">
+      <h1>삼성카드 Monthly 리포트</h1>
+      <p>분석 기간: <span data-date="monthly-range">2026.01.01 ~ 2026.03.26</span> | 총 312건</p>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 핵심 요약 (최근 3개월)</div>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">3개월 평균 별점</div><div class="kpi-value">2.9점</div><div class="kpi-sub" style="color:#854F0B">보통</div></td>
+          <td><div class="kpi-label">총 리뷰</div><div class="kpi-value">312건</div><div class="kpi-sub" style="color:#73726c">일평균 17.3건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">209건</div><div class="kpi-sub" style="color:#185FA5">67%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">103건</div><div class="kpi-sub" style="color:#3C3489">33%</div></td>
+        </tr>
+      </table>
+      <div class="section-title">3. 별점 분포 (OS 구분)</div>
+      <table class="chart-grid-table">
+        <tr>
+          <td>
+            <div class="chart-label">전체 (312건)</div>
+            <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b5" style="width:22%">69건 (22%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b4" style="width:18%">56건 (18%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b3" style="width:15%">47건 (15%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b2" style="width:16%">50건 (16%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b1" style="width:29%">90건 (29%)</div></div></div>
+          </td>
+          <td>
+            <div class="os-section">
+              <span class="os-badge os-android">Android (209건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:19%">40건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:17%">36건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-aos" style="width:14%">29건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-aos" style="width:17%">35건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-aos" style="width:33%">69건 (33%)</div></div></div>
+            </div>
+            <div class="os-section" style="margin-top:10px">
+              <span class="os-badge os-ios">iOS (103건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:28%">29건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:19%">20건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-ios" style="width:17%">18건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-ios" style="width:14%">15건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-ios" style="width:20%">21건 (20%)</div></div></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+      <div class="section-title">4. 유형별 분포</div>
+      <div class="chart-box">
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:45%">140건 (45%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:20%">62건 (20%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:15%">47건 (15%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">가입/인증</div><div class="type-track"><div class="type-bar" style="width:12%;background:#EF9F27">37건 (12%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(칭찬)</div><div class="type-track"><div class="type-bar tb-pos" style="width:8%">26건 (8%)</div></div></div>
+      </div>
+      <div class="section-title">7. 주요 이슈</div>
+      <div class="issue">
+        <span class="badge badge-red">긴급</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>UI 개편 후 사용성 급락</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.29</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 전체 168건(56%) 차지</div>
+          <div class="quote">"예전이 훨씬 나아요. 왜 일부러 불편하게 만들어요?"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-red">높음</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>메뉴 직관성 부족</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.18</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android + iOS 공통 이슈 · 3개월 누적 80건+</div>
+          <div class="quote">"카드앱인데 카드내역 보기가 너무 힘들게 해놨네"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-amber">중간</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>앱 속도 저하</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.02.03</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 서버 과부하 동시 발생</div>
+          <div class="quote">"결제속도 엄청 느립니다."</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-blue">모니터링</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>터치 무반응</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.03.08</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 위주 · 최근 10일 내 급증</div>
+          <div class="quote">"며칠 전부터 앱 내 터치가 안된다."</div>
+        </div>
+      </div>
+
+      <div class="section-title">8. 앱 버전별 반응</div>
+      <table class="data-table">
+        <thead><tr><th>버전</th><th>주요 변경</th><th>평균 별점</th><th>주요 불만</th></tr></thead>
+        <tbody>
+          <tr><td>5.x</td><td>구버전</td><td><span class="sp sp-good">★ 2.8</span></td><td>간헐적 버그</td></tr>
+          <tr><td>6.0.0</td><td>2026.01.29 UI 개편</td><td><span class="sp sp-bad">★ 1.3</span></td><td>UI 난잡, 속도 저하</td></tr>
+          <tr><td>6.0.2</td><td>부분 수정</td><td><span class="sp sp-bad">★ 1.5</span></td><td>UI 불편, 터치 오류</td></tr>
+          <tr><td>6.0.3</td><td>안정화 패치</td><td><span class="sp sp-bad">★ 1.7</span></td><td>UI 불만 지속</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">9. 주요 키워드 (최근 3개월 월별)</div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#7F77DD;background:#EEEDFE;padding:2px 10px;border-radius:10px">1월</span>
+          <span style="font-size:11px;color:#888780">52건 · 2.8점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">지역화폐 (18)</span><span class="kw kw-neg">MST (15)</span><span class="kw kw-neg">결제안됨 (12)</span>
+          <span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (8)</span>
+          <span class="kw kw-pos">편리 (8)</span><span class="kw kw-pos">좋아요 (6)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#A32D2D;background:#FCEBEB;padding:2px 10px;border-radius:10px">2월 최저</span>
+          <span style="font-size:11px;color:#888780">302건 · 1.4점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">불편 (180+)</span><span class="kw kw-neg">업데이트 (150+)</span><span class="kw kw-neg">메뉴 (80+)</span>
+          <span class="kw kw-neg">이전이나아요 (50+)</span><span class="kw kw-neg">광고 (40+)</span><span class="kw kw-neg">롤백 (20+)</span>
+          <span class="kw kw-pos">좋아요 (5)</span><span class="kw kw-pos">디자인 (4)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#0F6E56;background:#E1F5EE;padding:2px 10px;border-radius:10px">3월 회복중</span>
+          <span style="font-size:11px;color:#888780">49건 · 1.7점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">터치안됨 (12)</span><span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (9)</span>
+          <span class="kw kw-neg">서버 (6)</span><span class="kw kw-neg">느림 (5)</span>
+          <span class="kw kw-pos">편리 (5)</span><span class="kw kw-pos">신속 (3)</span>
+        </div>
+      </div>
+
+      <div class="section-title">10. 개선 제언</div>
+      <div class="suggest" style="background:#FCEBEB;border-left:3px solid #E24B4A"><div><b style="color:#A32D2D">즉시 대응</b><br><span style="color:#A32D2D;font-size:12px">UI 롤백 또는 간편홈 기본값 설정 · 결제예정금액 상단 고정 옵션 제공</span></div></div>
+      <div class="suggest" style="background:#FAEEDA;border-left:3px solid #EF9F27"><div><b style="color:#854F0B">단기 개선</b><br><span style="color:#854F0B;font-size:12px">이용내역 접근 단계 축소 · 앱 속도 최적화 · 광고 배너 최소화</span></div></div>
+      <div class="suggest" style="background:#E1F5EE;border-left:3px solid #1D9E75"><div><b style="color:#0F6E56">중장기 개선</b><br><span style="color:#0F6E56;font-size:12px">홈화면 커스터마이징 · 업데이트 전 사용자 테스트 강화</span></div></div>
+
+    </div>
+
+    </div>
+    <div class="footer">삼성카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     신한카드
+══════════════════════════════════ -->
+<div id="app-shinhan" class="page">
+  <div class="sub-tab-wrap">
+    <button type="button" class="sub-tab active" data-sub="shinhan-daily" onclick="showSub('shinhan-daily')">Daily 리포트</button>
+    <button type="button" class="sub-tab" data-sub="shinhan-monthly" onclick="showSub('shinhan-monthly')">Monthly 리포트</button>
+  </div>
+  <div id="shinhan-daily" class="sub-page active">
+  <div class="wrap">
+    <div class="header header-shinhan">
+      <div class="header-row">
+        <div><h1>신한카드 Daily 모니터링</h1><p><span data-date="today-k">2026년 3월 26일</span> | Google Play + App Store | 신규 14건</p></div>
+        <div class="avg-badge">당일 평균 ★ 3.1</div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 리뷰 현황 (최근 3일)</div>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">누적 리뷰 (3일)</div><div class="kpi-value">38건</div><div class="kpi-sub" style="color:#73726c">일평균 12.7건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">25건</div><div class="kpi-sub" style="color:#185FA5">66%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">13건</div><div class="kpi-sub" style="color:#3C3489">34%</div></td>
+          <td><div class="kpi-label">1~2점 비율</div><div class="kpi-value">39%</div><div class="kpi-sub" style="color:#854F0B">보통</div></td>
+        </tr>
+      </table>
+      <div class="section-title">2. 유형별 분포 (최근 3일)</div>
+      <div class="chart-box">
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:50%">19건 (50%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:21%">8건 (21%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:13%">5건 (13%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(칭찬)</div><div class="type-track"><div class="type-bar tb-pos" style="width:16%">6건 (16%)</div></div></div>
+      </div>
+      <div class="section-title">3. 오늘의 주요 불만 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s1">★1</span><span class="rtype">결제</span><span class="ros-a">Android</span><span class="rdate">2026-03-17</span></div>
+        해외 결제 시 환율이 제대로 반영이 안 되는 것 같아요. 명세서랑 차이가 납니다.
+      </div>
+      <div class="section-title">4. 오늘의 칭찬 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s5">★5</span><span class="rtype">기타(칭찬)</span><span class="ros-i">iOS</span><span class="rdate">2026-03-17</span></div>
+        앱 디자인이 깔끔하고 속도도 빠릅니다. 자주 사용하게 되네요.
+      </div>
+      <div class="section-title">5. 이슈 알림 (최근 3일 기반)</div>
+      <div class="issue"><span class="badge badge-amber">지속이슈</span><div><b>해외결제 환율 불일치</b> — 3일간 4건 (Android 3건 / iOS 1건)</div></div>
+    </div>
+    <div class="footer">신한카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+  <div id="shinhan-monthly" class="sub-page">
+  <div class="wrap">
+    <div class="header header-shinhan">
+      <h1>신한카드 Monthly 리포트</h1>
+      <p>분석 기간: <span data-date="monthly-range">2026.01.01 ~ 2026.03.26</span> | 총 285건</p>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 핵심 요약 (최근 3개월)</div>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">3개월 평균 별점</div><div class="kpi-value">3.2점</div><div class="kpi-sub pos">양호</div></td>
+          <td><div class="kpi-label">총 리뷰</div><div class="kpi-value">285건</div><div class="kpi-sub" style="color:#73726c">일평균 15.8건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">188건</div><div class="kpi-sub" style="color:#185FA5">66%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">97건</div><div class="kpi-sub" style="color:#3C3489">34%</div></td>
+        </tr>
+      </table>
+      <div class="section-title">3. 별점 분포 (OS 구분)</div>
+      <table class="chart-grid-table">
+        <tr>
+          <td>
+            <div class="chart-label">전체 (285건)</div>
+            <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b5" style="width:28%">80건 (28%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b4" style="width:20%">57건 (20%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b3" style="width:14%">40건 (14%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b2" style="width:14%">40건 (14%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b1" style="width:24%">68건 (24%)</div></div></div>
+          </td>
+          <td>
+            <div class="os-section">
+              <span class="os-badge os-android">Android (188건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:25%">47건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:18%">34건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-aos" style="width:13%">24건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-aos" style="width:15%">28건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-aos" style="width:29%">55건 (29%)</div></div></div>
+            </div>
+            <div class="os-section" style="margin-top:10px">
+              <span class="os-badge os-ios">iOS (97건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:34%">33건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:24%">23건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-ios" style="width:16%">16건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-ios" style="width:12%">12건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-ios" style="width:13%">13건 (13%)</div></div></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    
+
+      <div class="section-title">7. 주요 이슈</div>
+      <div class="issue">
+        <span class="badge badge-red">긴급</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>UI 개편 후 사용성 급락</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.29</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 전체 168건(56%) 차지</div>
+          <div class="quote">"예전이 훨씬 나아요. 왜 일부러 불편하게 만들어요?"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-red">높음</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>메뉴 직관성 부족</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.18</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android + iOS 공통 이슈 · 3개월 누적 80건+</div>
+          <div class="quote">"카드앱인데 카드내역 보기가 너무 힘들게 해놨네"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-amber">중간</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>앱 속도 저하</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.02.03</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 서버 과부하 동시 발생</div>
+          <div class="quote">"결제속도 엄청 느립니다."</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-blue">모니터링</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>터치 무반응</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.03.08</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 위주 · 최근 10일 내 급증</div>
+          <div class="quote">"며칠 전부터 앱 내 터치가 안된다."</div>
+        </div>
+      </div>
+
+      <div class="section-title">8. 앱 버전별 반응</div>
+      <table class="data-table">
+        <thead><tr><th>버전</th><th>주요 변경</th><th>평균 별점</th><th>주요 불만</th></tr></thead>
+        <tbody>
+          <tr><td>5.x</td><td>구버전</td><td><span class="sp sp-good">★ 2.8</span></td><td>간헐적 버그</td></tr>
+          <tr><td>6.0.0</td><td>2026.01.29 UI 개편</td><td><span class="sp sp-bad">★ 1.3</span></td><td>UI 난잡, 속도 저하</td></tr>
+          <tr><td>6.0.2</td><td>부분 수정</td><td><span class="sp sp-bad">★ 1.5</span></td><td>UI 불편, 터치 오류</td></tr>
+          <tr><td>6.0.3</td><td>안정화 패치</td><td><span class="sp sp-bad">★ 1.7</span></td><td>UI 불만 지속</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">9. 주요 키워드 (최근 3개월 월별)</div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#7F77DD;background:#EEEDFE;padding:2px 10px;border-radius:10px">1월</span>
+          <span style="font-size:11px;color:#888780">52건 · 2.8점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">지역화폐 (18)</span><span class="kw kw-neg">MST (15)</span><span class="kw kw-neg">결제안됨 (12)</span>
+          <span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (8)</span>
+          <span class="kw kw-pos">편리 (8)</span><span class="kw kw-pos">좋아요 (6)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#A32D2D;background:#FCEBEB;padding:2px 10px;border-radius:10px">2월 최저</span>
+          <span style="font-size:11px;color:#888780">302건 · 1.4점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">불편 (180+)</span><span class="kw kw-neg">업데이트 (150+)</span><span class="kw kw-neg">메뉴 (80+)</span>
+          <span class="kw kw-neg">이전이나아요 (50+)</span><span class="kw kw-neg">광고 (40+)</span><span class="kw kw-neg">롤백 (20+)</span>
+          <span class="kw kw-pos">좋아요 (5)</span><span class="kw kw-pos">디자인 (4)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#0F6E56;background:#E1F5EE;padding:2px 10px;border-radius:10px">3월 회복중</span>
+          <span style="font-size:11px;color:#888780">49건 · 1.7점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">터치안됨 (12)</span><span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (9)</span>
+          <span class="kw kw-neg">서버 (6)</span><span class="kw kw-neg">느림 (5)</span>
+          <span class="kw kw-pos">편리 (5)</span><span class="kw kw-pos">신속 (3)</span>
+        </div>
+      </div>
+
+      <div class="section-title">10. 개선 제언</div>
+      <div class="suggest" style="background:#FCEBEB;border-left:3px solid #E24B4A"><div><b style="color:#A32D2D">즉시 대응</b><br><span style="color:#A32D2D;font-size:12px">UI 롤백 또는 간편홈 기본값 설정 · 결제예정금액 상단 고정 옵션 제공</span></div></div>
+      <div class="suggest" style="background:#FAEEDA;border-left:3px solid #EF9F27"><div><b style="color:#854F0B">단기 개선</b><br><span style="color:#854F0B;font-size:12px">이용내역 접근 단계 축소 · 앱 속도 최적화 · 광고 배너 최소화</span></div></div>
+      <div class="suggest" style="background:#E1F5EE;border-left:3px solid #1D9E75"><div><b style="color:#0F6E56">중장기 개선</b><br><span style="color:#0F6E56;font-size:12px">홈화면 커스터마이징 · 업데이트 전 사용자 테스트 강화</span></div></div>
+
+    </div>
+
+    </div>
+    <div class="footer">신한카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     현대카드
+══════════════════════════════════ -->
+<div id="app-hyundai" class="page">
+  <div class="sub-tab-wrap">
+    <button type="button" class="sub-tab active" data-sub="hyundai-daily" onclick="showSub('hyundai-daily')">Daily 리포트</button>
+    <button type="button" class="sub-tab" data-sub="hyundai-monthly" onclick="showSub('hyundai-monthly')">Monthly 리포트</button>
+  </div>
+  <div id="hyundai-daily" class="sub-page active">
+  <div class="wrap">
+    <div class="header header-hyundai">
+      <div class="header-row">
+        <div><h1>현대카드 Daily 모니터링</h1><p><span data-date="today-k">2026년 3월 26일</span> | Google Play + App Store | 신규 11건</p></div>
+        <div class="avg-badge">당일 평균 ★ 3.4</div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 리뷰 현황 (최근 3일)</div>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">누적 리뷰 (3일)</div><div class="kpi-value">29건</div><div class="kpi-sub" style="color:#73726c">일평균 9.7건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">18건</div><div class="kpi-sub" style="color:#185FA5">62%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">11건</div><div class="kpi-sub" style="color:#3C3489">38%</div></td>
+          <td><div class="kpi-label">1~2점 비율</div><div class="kpi-value">31%</div><div class="kpi-sub pos">양호</div></td>
+        </tr>
+      </table>
+      <div class="section-title">2. 유형별 분포 (최근 3일)</div>
+      <div class="chart-box">
+        <div class="type-row"><div class="type-lbl">서비스이용</div><div class="type-track"><div class="type-bar tb-si" style="width:45%">13건 (45%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(칭찬)</div><div class="type-track"><div class="type-bar tb-pos" style="width:24%">7건 (24%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">결제</div><div class="type-track"><div class="type-bar tb-pay" style="width:17%">5건 (17%)</div></div></div>
+        <div class="type-row"><div class="type-lbl">기타(불만)</div><div class="type-track"><div class="type-bar tb-neg" style="width:14%">4건 (14%)</div></div></div>
+      </div>
+      <div class="section-title">3. 오늘의 주요 불만 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s2">★2</span><span class="rtype">서비스이용</span><span class="ros-a">Android</span><span class="rdate">2026-03-17</span></div>
+        포인트 적립 내역 확인이 너무 불편해요. 메뉴 구조가 복잡합니다.
+      </div>
+      <div class="section-title">4. 오늘의 칭찬 리뷰 (당일)</div>
+      <div class="review">
+        <div class="review-meta"><span class="star s5">★5</span><span class="rtype">기타(칭찬)</span><span class="ros-i">iOS</span><span class="rdate">2026-03-17</span></div>
+        디자인이 세련됐고 M포인트 사용이 편리해요.
+      </div>
+      <div class="section-title">5. 이슈 알림 (최근 3일 기반)</div>
+      <div class="issue"><span class="badge badge-blue">모니터링</span><div><b>포인트 메뉴 복잡</b> — 3일간 3건 (Android 2건 / iOS 1건)</div></div>
+    </div>
+    <div class="footer">현대카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+  <div id="hyundai-monthly" class="sub-page">
+  <div class="wrap">
+    <div class="header header-hyundai">
+      <h1>현대카드 Monthly 리포트</h1>
+      <p>분석 기간: <span data-date="monthly-range">2026.01.01 ~ 2026.03.26</span> | 총 198건</p>
+    </div>
+    <div class="body">
+      <div class="section-title">1. 핵심 요약 (최근 3개월)</div>
+      <table class="kpi-table">
+        <tr>
+          <td><div class="kpi-label">3개월 평균 별점</div><div class="kpi-value">3.5점</div><div class="kpi-sub pos">양호</div></td>
+          <td><div class="kpi-label">총 리뷰</div><div class="kpi-value">198건</div><div class="kpi-sub" style="color:#73726c">일평균 11건</div></td>
+          <td><div class="kpi-label">Android</div><div class="kpi-value">123건</div><div class="kpi-sub" style="color:#185FA5">62%</div></td>
+          <td><div class="kpi-label">iOS</div><div class="kpi-value">75건</div><div class="kpi-sub" style="color:#3C3489">38%</div></td>
+        </tr>
+      </table>
+      <div class="section-title">3. 별점 분포 (OS 구분)</div>
+      <table class="chart-grid-table">
+        <tr>
+          <td>
+            <div class="chart-label">전체 (198건)</div>
+            <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b5" style="width:34%">67건 (34%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b4" style="width:22%">44건 (22%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b3" style="width:13%">26건 (13%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b2" style="width:11%">22건 (11%)</div></div></div>
+            <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b1" style="width:20%">39건 (20%)</div></div></div>
+          </td>
+          <td>
+            <div class="os-section">
+              <span class="os-badge os-android">Android (123건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:30%">37건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-aos" style="width:20%">25건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-aos" style="width:13%">16건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-aos" style="width:13%">16건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-aos" style="width:24%">29건 (24%)</div></div></div>
+            </div>
+            <div class="os-section" style="margin-top:10px">
+              <span class="os-badge os-ios">iOS (75건)</span>
+              <div class="bar-row"><div class="bar-lbl">★★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:40%">30건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★★</div><div class="bar-track"><div class="bar b-ios" style="width:25%">19건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★★</div><div class="bar-track"><div class="bar b-ios" style="width:13%">10건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★★</div><div class="bar-track"><div class="bar b-ios" style="width:8%">6건</div></div></div>
+              <div class="bar-row"><div class="bar-lbl">★</div><div class="bar-track"><div class="bar b-ios" style="width:13%">10건 (13%)</div></div></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    
+
+      <div class="section-title">7. 주요 이슈</div>
+      <div class="issue">
+        <span class="badge badge-red">긴급</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>UI 개편 후 사용성 급락</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.29</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 전체 168건(56%) 차지</div>
+          <div class="quote">"예전이 훨씬 나아요. 왜 일부러 불편하게 만들어요?"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-red">높음</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>메뉴 직관성 부족</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.01.18</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android + iOS 공통 이슈 · 3개월 누적 80건+</div>
+          <div class="quote">"카드앱인데 카드내역 보기가 너무 힘들게 해놨네"</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-amber">중간</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>앱 속도 저하</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.02.03</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 중심 · 2월 서버 과부하 동시 발생</div>
+          <div class="quote">"결제속도 엄청 느립니다."</div>
+        </div>
+      </div>
+      <div class="issue">
+        <span class="badge badge-blue">모니터링</span>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <b>터치 무반응</b>
+            <span style="font-size:11px;color:#73726c">최초 등재 2026.03.08</span>
+          </div>
+          <div style="font-size:12px;color:#5f5e5a;margin-top:3px">Android 위주 · 최근 10일 내 급증</div>
+          <div class="quote">"며칠 전부터 앱 내 터치가 안된다."</div>
+        </div>
+      </div>
+
+      <div class="section-title">8. 앱 버전별 반응</div>
+      <table class="data-table">
+        <thead><tr><th>버전</th><th>주요 변경</th><th>평균 별점</th><th>주요 불만</th></tr></thead>
+        <tbody>
+          <tr><td>5.x</td><td>구버전</td><td><span class="sp sp-good">★ 2.8</span></td><td>간헐적 버그</td></tr>
+          <tr><td>6.0.0</td><td>2026.01.29 UI 개편</td><td><span class="sp sp-bad">★ 1.3</span></td><td>UI 난잡, 속도 저하</td></tr>
+          <tr><td>6.0.2</td><td>부분 수정</td><td><span class="sp sp-bad">★ 1.5</span></td><td>UI 불편, 터치 오류</td></tr>
+          <tr><td>6.0.3</td><td>안정화 패치</td><td><span class="sp sp-bad">★ 1.7</span></td><td>UI 불만 지속</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">9. 주요 키워드 (최근 3개월 월별)</div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#7F77DD;background:#EEEDFE;padding:2px 10px;border-radius:10px">1월</span>
+          <span style="font-size:11px;color:#888780">52건 · 2.8점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">지역화폐 (18)</span><span class="kw kw-neg">MST (15)</span><span class="kw kw-neg">결제안됨 (12)</span>
+          <span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (8)</span>
+          <span class="kw kw-pos">편리 (8)</span><span class="kw kw-pos">좋아요 (6)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#A32D2D;background:#FCEBEB;padding:2px 10px;border-radius:10px">2월 최저</span>
+          <span style="font-size:11px;color:#888780">302건 · 1.4점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">불편 (180+)</span><span class="kw kw-neg">업데이트 (150+)</span><span class="kw kw-neg">메뉴 (80+)</span>
+          <span class="kw kw-neg">이전이나아요 (50+)</span><span class="kw kw-neg">광고 (40+)</span><span class="kw kw-neg">롤백 (20+)</span>
+          <span class="kw kw-pos">좋아요 (5)</span><span class="kw kw-pos">디자인 (4)</span>
+        </div>
+      </div>
+      <div style="background:#f9f8f5;border-radius:8px;padding:13px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:#0F6E56;background:#E1F5EE;padding:2px 10px;border-radius:10px">3월 회복중</span>
+          <span style="font-size:11px;color:#888780">49건 · 1.7점</span>
+        </div>
+        <div class="kw-wrap">
+          <span class="kw kw-neg">터치안됨 (12)</span><span class="kw kw-neg">불편 (10)</span><span class="kw kw-neg">메뉴 (9)</span>
+          <span class="kw kw-neg">서버 (6)</span><span class="kw kw-neg">느림 (5)</span>
+          <span class="kw kw-pos">편리 (5)</span><span class="kw kw-pos">신속 (3)</span>
+        </div>
+      </div>
+
+      <div class="section-title">10. 개선 제언</div>
+      <div class="suggest" style="background:#FCEBEB;border-left:3px solid #E24B4A"><div><b style="color:#A32D2D">즉시 대응</b><br><span style="color:#A32D2D;font-size:12px">UI 롤백 또는 간편홈 기본값 설정 · 결제예정금액 상단 고정 옵션 제공</span></div></div>
+      <div class="suggest" style="background:#FAEEDA;border-left:3px solid #EF9F27"><div><b style="color:#854F0B">단기 개선</b><br><span style="color:#854F0B;font-size:12px">이용내역 접근 단계 축소 · 앱 속도 최적화 · 광고 배너 최소화</span></div></div>
+      <div class="suggest" style="background:#E1F5EE;border-left:3px solid #1D9E75"><div><b style="color:#0F6E56">중장기 개선</b><br><span style="color:#0F6E56;font-size:12px">홈화면 커스터마이징 · 업데이트 전 사용자 테스트 강화</span></div></div>
+
+    </div>
+
+    </div>
+    <div class="footer">현대카드 앱리뷰 자동 수집 시스템 | <span data-date="today">2026.03.26</span></div>
+  </div>
+  </div>
+</div>
+
+<script>
+// 앱 탭 전환
+function showApp(appKey) {
+  var pages = document.getElementsByClassName('page');
+  for (var i = 0; i < pages.length; i++) {
+    pages[i].style.display = 'none';
+  }
+  var tabs = document.getElementsByClassName('app-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.remove('active');
+  }
+  var target = document.getElementById('app-' + appKey);
+  if (target) target.style.display = 'block';
+  var btns = document.querySelectorAll('.app-tab[data-app="' + appKey + '"]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.add('active');
+  }
+}
+
+// 서브 탭 전환 (Daily/Monthly)
+function showSub(subId) {
+  var btn = document.querySelector('[data-sub="' + subId + '"]');
+  if (!btn) return;
+  // 같은 앱 내 서브탭/서브페이지만 처리
+  var appPage = btn.parentElement;
+  while (appPage && !appPage.classList.contains('page')) {
+    appPage = appPage.parentElement;
+  }
+  if (!appPage) return;
+
+  var subTabs = appPage.querySelectorAll('.sub-tab');
+  for (var i = 0; i < subTabs.length; i++) {
+    subTabs[i].classList.remove('active');
+  }
+  var subPages = appPage.querySelectorAll('.sub-page');
+  for (var i = 0; i < subPages.length; i++) {
+    subPages[i].style.display = 'none';
+  }
+  btn.classList.add('active');
+  var target = document.getElementById(subId);
+  if (target) target.style.display = 'block';
+}
+
+// 날짜 자동 계산
+(function() {
+  var today = new Date();
+  var d2 = new Date(today); d2.setDate(today.getDate() - 2);
+  var firstThis = new Date(today.getFullYear(), today.getMonth(), 1);
+  var firstLast = new Date(firstThis); firstLast.setDate(0); firstLast.setDate(1);
+  var dateFrom  = new Date(firstLast); dateFrom.setDate(0); dateFrom.setDate(1);
+
+  function fmt(d) {
+    return d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0');
+  }
+  function fmtK(d) {
+    var days = ['일','월','화','수','목','금','토'];
+    return d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일 (' + days[d.getDay()] + ')';
+  }
+
+  var todayStr = fmt(today);
+  var todayKStr = fmtK(today);
+  var monthRange = fmt(dateFrom) + ' ~ ' + todayStr;
+  var dailyRange = fmt(d2) + ' ~ ' + todayStr;
+
+  document.querySelectorAll('[data-date="today"]').forEach(function(el){ el.textContent = todayStr; });
+  document.querySelectorAll('[data-date="today-k"]').forEach(function(el){ el.textContent = todayKStr; });
+  document.querySelectorAll('[data-date="monthly-range"]').forEach(function(el){ el.textContent = monthRange; });
+  document.querySelectorAll('[data-date="daily-range"]').forEach(function(el){ el.textContent = dailyRange; });
+})();
+
+// 초기화: 첫 페이지/서브페이지 표시
+(function() {
+  // 모든 page display:none
+  var pages = document.getElementsByClassName('page');
+  for (var i = 0; i < pages.length; i++) {
+    pages[i].style.display = 'none';
+  }
+  // 첫 번째 page(kbpay) 표시
+  var first = document.getElementById('app-kbpay');
+  if (first) first.style.display = 'block';
+
+  // 각 페이지의 첫 sub-page 표시
+  var allSubPages = document.getElementsByClassName('sub-page');
+  for (var i = 0; i < allSubPages.length; i++) {
+    allSubPages[i].style.display = 'none';
+  }
+  var activeSubPages = document.querySelectorAll('.sub-page.active');
+  for (var i = 0; i < activeSubPages.length; i++) {
+    activeSubPages[i].style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>

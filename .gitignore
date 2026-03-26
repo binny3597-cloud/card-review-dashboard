@@ -1,0 +1,7 @@
+__pycache__/ 
+*.pyc 
+service_account.json 
+apple_key.p8 
+.streamlit/secrets.toml 
+report_*.html 
+*_¸®ºä_*.xlsx 
